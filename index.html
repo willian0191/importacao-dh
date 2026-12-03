@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de DH — Bolsas de Pesquisa</title>
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('gerador-dh:tema')||(matchMedia('(prefers-color-scheme: light)').matches?'claro':'escuro')}catch(e){document.documentElement.dataset.tema='escuro'}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topo">
+  <div class="marca">
+    <span class="logo">DH</span>
+    <div>
+      <h1>Gerador de Documento Hábil</h1>
+      <p class="sub">Bolsas de Pesquisa · submissão SIAFI (layout DH001)</p>
+    </div>
+  </div>
+  <div class="topo-acoes">
+    <button class="btn ghost" id="btnAbrirXml" title="Reabrir um XML gerado anteriormente para corrigir">Abrir XML existente</button>
+    <button class="btn ghost" id="btnLimpar">Limpar lote</button>
+    <button class="btn ghost icone" id="btnTema" title="Alternar modo claro/escuro" aria-label="Alternar modo claro/escuro"></button>
+  </div>
+</header>
+
+<nav class="passos" id="passos">
+  <button data-passo="1" class="ativo"><span>1</span>Submissão e parâmetros</button>
+  <button data-passo="2"><span>2</span>Importar CSV</button>
+  <button data-passo="3"><span>3</span>Dados dos bolsistas</button>
+  <button data-passo="4"><span>4</span>Conferência e exportação</button>
+</nav>
+
+<main>
+
+<!-- PASSO 1 ------------------------------------------------------------ -->
+<section class="painel" data-painel="1">
+  <div class="card">
+    <h2>Dados da submissão</h2>
+    <p class="ajuda">Cabeçalho do arquivo. Preencha uma única vez por arquivo enviado ao SIAFI.</p>
+    <div class="grade g5">
+      <label>Data de geração<input type="date" data-cfg="dataGeracao"><small>Data de upload no SIAFI</small></label>
+      <label>Sequencial<input type="number" min="1" data-cfg="sequencial"><small>Nº do arquivo submetido pela UG</small></label>
+      <label>Ano de referência<input type="number" data-cfg="anoReferencia"></label>
+      <label>UG responsável<input type="text" maxlength="6" data-cfg="ugResponsavel"><small>UG logada no upload</small></label>
+      <label>CPF do operador<input type="text" maxlength="11" data-cfg="cpfResponsavel"><small>Só números</small></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Parâmetros do documento hábil</h2>
+    <p class="ajuda">Valores comuns a todos os bolsistas do lote. Ficam salvos neste navegador para a próxima vez.</p>
+
+    <h3>Dados básicos</h3>
+    <div class="grade g6">
+      <label>UG emitente<input type="text" maxlength="6" data-cfg="ugEmitente"></label>
+      <label>Ano DH<input type="number" data-cfg="anoDH"></label>
+      <label>Tipo DH<input type="text" data-cfg="tipoDH"></label>
+      <label>Data de emissão<input type="date" data-cfg="dataEmissao"><small>Normalmente hoje</small></label>
+      <label>Data de vencimento<input type="date" data-cfg="dataVencimento"><small>Também é a data de pagamento</small></label>
+      <label>UG pagadora<input type="text" maxlength="6" data-cfg="ugPagadora"></label>
+      <label>Emitente doc. origem<input type="text" maxlength="6" data-cfg="emitenteDocOrigem"></label>
+    </div>
+
+    <h3>Principal com orçamento</h3>
+    <div class="grade g6">
+      <label>Situação<input type="text" data-cfg="situacao"></label>
+      <label>UG empenho<input type="text" maxlength="6" data-cfg="ugEmpenho"></label>
+      <label>Subitem<input type="text" data-cfg="subitem"></label>
+      <label>Conta VPD<input type="text" data-cfg="contaVPD"></label>
+    </div>
+
+    <h3>Dados de pagamento</h3>
+    <div class="grade g6">
+      <label>Tipo OB
+        <select data-cfg="tipoOB">
+          <option value="OBC">OBC — credor com domicílio bancário</option>
+          <option value="OBP">OBP — pagamento na agência</option>
+        </select>
+      </label>
+      <label>Agência UG (OBP)<input type="text" maxlength="4" data-cfg="agenciaUG"><small>Agência BB da CTU (&gt;CONDOMBAN)</small></label>
+      <label>Conta pagadora<input type="text" data-cfg="contaPagadora"></label>
+    </div>
+
+    <h3>Centro de custo</h3>
+    <div class="grade g6">
+      <label>Centro de custo<input type="text" data-cfg="centroCusto"></label>
+      <label>Mês de referência<input type="number" min="1" max="12" data-cfg="mesCusto"><small>Mês da despesa (1 a 12)</small></label>
+      <label>Ano de referência<input type="number" data-cfg="anoCusto"></label>
+      <label>UG custo<input type="text" maxlength="6" data-cfg="ugCusto"></label>
+      <label>SIORG padrão<input type="text" data-cfg="siorgPadrao"><small>Usado quando a linha não tiver SIORG</small></label>
+    </div>
+
+    <h3>Observação</h3>
+    <label class="largo">Modelo do texto de observação
+      <textarea rows="2" data-cfg="modeloObservacao"></textarea>
+      <small><code>{DOCUMENTO}</code> é trocado pelo número do documento de origem de cada bolsista.</small>
+    </label>
+
+    <div class="linha-acoes">
+      <button class="btn ghost" id="btnRestaurarPadrao">Restaurar valores padrão</button>
+      <button class="btn" data-ir="2">Continuar para importação →</button>
+    </div>
+  </div>
+</section>
+
+<!-- PASSO 2 ------------------------------------------------------------ -->
+<section class="painel" data-painel="2" hidden>
+  <div class="card">
+    <h2>Importar arquivo CSV</h2>
+    <p class="ajuda">Arquivo no formato do <code>Novo.csv</code>: colunas <b>Nome, CPF, Banco, Agência, Conta, Valor, codigo_banco</b>. A coluna Banco (nome) é ignorada; o código vem de <b>codigo_banco</b>, como na consulta do Power Query.</p>
+    <label class="soltar" id="zonaCsv">
+      <input type="file" accept=".csv,text/csv" id="arquivoCsv" hidden>
+      <strong>Arraste o CSV aqui</strong>
+      <span>ou clique para escolher o arquivo</span>
+    </label>
+    <div id="resultadoImportacao"></div>
+  </div>
+</section>
+
+<!-- PASSO 3 ------------------------------------------------------------ -->
+<section class="painel" data-painel="3" hidden>
+  <div class="card">
+    <div class="cab-tabela">
+      <div>
+        <h2>Dados dos bolsistas</h2>
+        <p class="ajuda">Preencha empenho, documento, ateste, processo e SIORG. Selecione várias linhas (Shift+clique marca um intervalo) e use “Aplicar aos selecionados”, ou cole um bloco copiado do Excel direto numa célula.</p>
+      </div>
+      <div class="filtros">
+        <input type="search" id="busca" placeholder="Buscar nome ou CPF">
+        <label class="check"><input type="checkbox" id="soPendentes"> Só pendências</label>
+      </div>
+    </div>
+
+    <div class="massa">
+      <span class="massa-info" id="massaInfo">0 selecionados</span>
+      <input type="text" id="mEmpenho" placeholder="Empenho" maxlength="12">
+      <input type="text" id="mDocumento" placeholder="Ex.: OSPB-122/26-CEXT" maxlength="17" title="Documento de origem — máximo 17 caracteres">
+      <input type="date" id="mAteste" title="Data de ateste">
+      <input type="text" id="mProcesso" placeholder="Processo" maxlength="20" title="Máximo 20 caracteres">
+      <input type="text" id="mSiorg" placeholder="SIORG">
+      <button class="btn" id="btnAplicar">Aplicar aos selecionados</button>
+      <button class="btn ghost" id="btnDesmarcar">Desmarcar</button>
+    </div>
+
+    <div class="tabela-wrap">
+      <table class="grid" id="grid">
+        <colgroup>
+          <col class="c-sel"><col class="c-n"><col class="c-nome"><col class="c-cpf"><col class="c-banco"><col class="c-ag">
+          <col class="c-conta"><col class="c-val"><col class="c-emp"><col class="c-doc"><col class="c-data"><col class="c-proc">
+          <col class="c-siorg"><col class="c-x">
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="c-sel-th"><input type="checkbox" id="selTodos" title="Selecionar todos os visíveis"></th>
+            <th>#</th>
+            <th>Bolsista</th>
+            <th>CPF</th>
+            <th title="Código do banco">Bco</th>
+            <th title="Agência">Ag.</th>
+            <th>Conta</th>
+            <th class="num">Valor</th>
+            <th>Empenho</th>
+            <th>Documento</th>
+            <th>Ateste</th>
+            <th>Processo</th>
+            <th>SIORG</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="vazio" id="gridVazio">Nenhum bolsista carregado. Importe o CSV no passo 2.</p>
+    </div>
+    <div class="linha-acoes">
+      <button class="btn ghost" id="btnAdicionarLinha">+ Adicionar linha manual</button>
+      <button class="btn" data-ir="4">Ir para conferência →</button>
+    </div>
+  </div>
+</section>
+
+<!-- PASSO 4 ------------------------------------------------------------ -->
+<section class="painel" data-painel="4" hidden>
+  <div class="card">
+    <h2>Relatório de conferência</h2>
+    <div class="kpis" id="kpis"></div>
+    <div class="duas">
+      <div>
+        <h3>Por documento de origem</h3>
+        <table class="resumo" id="resumoDoc"></table>
+      </div>
+      <div>
+        <h3>Por empenho</h3>
+        <table class="resumo" id="resumoEmp"></table>
+      </div>
+    </div>
+    <h3>Divergências e pendências</h3>
+    <div id="listaProblemas"></div>
+  </div>
+
+  <div class="card">
+    <h2>Exportar XML</h2>
+    <div class="grade g3">
+      <label>Nome do arquivo<input type="text" id="nomeArquivo" value="PESQUISA.xml"></label>
+    </div>
+    <div class="linha-acoes">
+      <button class="btn ghost" id="btnPrevia">Ver prévia</button>
+      <button class="btn grande" id="btnExportar">Exportar XML</button>
+    </div>
+    <pre class="previa" id="previa" hidden></pre>
+  </div>
+</section>
+
+</main>
+
+<footer class="rodape" id="rodape">
+  <span id="rRegistros">0 registros</span>
+  <span id="rTotal">R$ 0,00</span>
+  <span id="rStatus"></span>
+</footer>
+
+<input type="file" accept=".xml,text/xml" id="arquivoXml" hidden>
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
